@@ -2,12 +2,14 @@ const http = require('http');
 const sqlite3 = require('sqlite3').verbose();
 const url = require('url');
 
+console.log('🚀 Iniciando servidor...');
+
 // Crear base de datos
 const db = new sqlite3.Database('./saldos.db');
 
-// Crear tabla y datos de ejemplo ANTES de iniciar el servidor
+// Crear tabla y datos de ejemplo
 db.serialize(() => {
-    // Crear tabla si no existe
+    console.log('📦 Creando tabla saldos...');
     db.run(`
         CREATE TABLE IF NOT EXISTS saldos (
             usuario TEXT PRIMARY KEY,
@@ -15,16 +17,36 @@ db.serialize(() => {
             tipo TEXT DEFAULT 'chofer',
             qr TEXT
         )
-    `);
+    `, (err) => {
+        if (err) {
+            console.error('❌ Error al crear tabla:', err);
+        } else {
+            console.log('✅ Tabla creada correctamente');
+        }
+    });
 
-    // Insertar datos de ejemplo (si no existen)
-    db.run("INSERT OR IGNORE INTO saldos (usuario, saldo, tipo, qr) VALUES ('admin', 10000, 'master', 'qr_admin_001')");
-    db.run("INSERT OR IGNORE INTO saldos (usuario, saldo, tipo, qr) VALUES ('pedro', 2000, 'chofer', 'qr_pedro_001')");
-    db.run("INSERT OR IGNORE INTO saldos (usuario, saldo, tipo, qr) VALUES ('juan', 5000, 'chofer', 'qr_juan_001')");
-    db.run("INSERT OR IGNORE INTO saldos (usuario, saldo, tipo, qr) VALUES ('mario', 1000, 'chofer', 'qr_mario_001')");
-    db.run("INSERT OR IGNORE INTO saldos (usuario, saldo, tipo, qr) VALUES ('daniel', 2000, 'chofer', 'qr_daniel_001')");
+    // Insertar datos de ejemplo
+    const usuarios = [
+        ['admin', 10000, 'master', 'qr_admin_001'],
+        ['pedro', 2000, 'chofer', 'qr_pedro_001'],
+        ['juan', 5000, 'chofer', 'qr_juan_001'],
+        ['mario', 1000, 'chofer', 'qr_mario_001'],
+        ['daniel', 2000, 'chofer', 'qr_daniel_001']
+    ];
 
-    console.log('✅ Base de datos lista');
+    usuarios.forEach(([usuario, saldo, tipo, qr]) => {
+        db.run(
+            'INSERT OR IGNORE INTO saldos (usuario, saldo, tipo, qr) VALUES (?, ?, ?, ?)',
+            [usuario, saldo, tipo, qr],
+            (err) => {
+                if (err) {
+                    console.error(`❌ Error al insertar ${usuario}:`, err);
+                }
+            }
+        );
+    });
+
+    console.log('✅ Datos de ejemplo insertados');
 });
 
 // Crear servidor
